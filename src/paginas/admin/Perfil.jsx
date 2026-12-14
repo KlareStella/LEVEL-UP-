@@ -28,7 +28,7 @@ export default function Perfil({ sesion, onActualizar }) {
 
   return (
     <>
-      <div className="admin-topbar"><div><h1>Mi perfil</h1><p className="breadcrumb">{sesion.correo} · {sesion.tipoUsuario}</p></div></div>
+      <header className="admin-topbar"><div><h1>Mi perfil</h1><p className="breadcrumb">{sesion.correo} · {sesion.tipoUsuario}</p></div></header>
       <form className="panel" onSubmit={guardar} noValidate style={{ maxWidth: 560 }}>
         {error && <div className="form-alert is-visible is-error" role="alert">{error}</div>}
         {mensaje && <div className="form-alert is-visible" role="status">{mensaje}</div>}

@@ -2,7 +2,7 @@ import api from '../servicios/api.js'
 import { extraerSesion, iniciarSesion, normalizarRol, registrarUsuario } from '../servicios/auth.js'
 import { actualizarProducto, crearProducto, eliminarProducto, listarProductos } from '../servicios/productos.js'
 import { actualizarCategoria, crearCategoria, listarCategorias } from '../servicios/categorias.js'
-import { crearOrden, listarOrdenes, obtenerOrden } from '../servicios/ordenes.js'
+import { crearOrden, listarOrdenes, obtenerOrden, olvidarEntregas } from '../servicios/ordenes.js'
 import { actualizarUsuario, crearUsuario, listarUsuarios, obtenerUsuario } from '../servicios/usuarios.js'
 import { exito, rechazo } from './ayudas.jsx'
 
@@ -21,7 +21,7 @@ describe('servicios (axios mockeado con spyOn)', () => {
       expect(p).toEqual(jasmine.objectContaining({ descuento: 15, stockCritico: 2, imagen: 'x.png' }))
     })
 
-    it('crear y actualizar envían solo lo que guarda el backend, con la categoría por id', async () => {
+    it('crear y actualizar envían todos los campos del producto (código, descripción, imagen, descuento, stock crítico) con la categoría por id', async () => {
       spyOn(api, 'post').and.callFake(exito({ id: 9, categoriaId: 3 }))
       spyOn(api, 'put').and.callFake(exito({ id: 9, categoriaId: 3, precio: 5 }))
       spyOn(api, 'delete').and.callFake(exito({}))
@@ -29,7 +29,7 @@ describe('servicios (axios mockeado con spyOn)', () => {
       await crearProducto(nuevo)
       await actualizarProducto('9', nuevo)
       await eliminarProducto('9')
-      const cuerpo = { nombre: 'N', precio: 5, stock: 1, categoria: { id: 3 } }
+      const cuerpo = { codigo: 'IGNORADO', nombre: 'N', descripcion: '', imagen: '', precio: 5, descuento: 10, stock: 1, stockCritico: 5, categoriaId: 3 }
       expect(api.post).toHaveBeenCalledWith('/productos', cuerpo)
       expect(api.put).toHaveBeenCalledWith('/productos/9', cuerpo)
       expect(api.delete).toHaveBeenCalledWith('/productos/9')
@@ -48,6 +48,7 @@ describe('servicios (axios mockeado con spyOn)', () => {
   })
 
   describe('órdenes (boletas del backend) y usuarios', () => {
+    beforeEach(olvidarEntregas) // cada prueba parte sin compras recordadas de otras
     const boleta = (estado, total) => ({
       id: 7, usuarioId: 3, fecha: '2026-11-22T10:00:00', estado, total,
       detalles: [{ productoId: 1, nombreProducto: 'Mouse', cantidad: 2, precioUnitario: 20000, subtotal: 40000 }],
@@ -72,7 +73,11 @@ describe('servicios (axios mockeado con spyOn)', () => {
       spyOn(api, 'post').and.callFake(exito(boleta('PENDIENTE', 40000)))
       spyOn(api, 'patch').and.callFake(exito(boleta('PAGADA', 36000)))
       const creada = await crearOrden(ordenFrontend('Pagada', 36000))
-      expect(api.post).toHaveBeenCalledWith('/boletas', { usuarioId: 3, items: [{ productoId: 1, cantidad: 2 }] })
+      expect(api.post).toHaveBeenCalledWith('/boletas', {
+        usuarioId: 3,
+        items: [{ productoId: 1, cantidad: 2 }],
+        despacho: { calle: 'Calle 1', departamento: '', region: 'R', comuna: 'C', indicaciones: '' }, // el despacho viaja a la boleta
+      })
       expect(api.patch).toHaveBeenCalledWith('/boletas/7/confirmar', { descuentoPorcentaje: 10 })
       expect(creada).toEqual(jasmine.objectContaining({ id: '7', estado: 'Pagada' }))
     })
@@ -120,10 +125,10 @@ describe('servicios (axios mockeado con spyOn)', () => {
     it('crearUsuario usa POST /usuarios/registro y actualizarUsuario envía nombre completo y correo', async () => {
       spyOn(api, 'post').and.callFake(exito({}))
       spyOn(api, 'put').and.callFake(exito({}))
-      await crearUsuario({ nombre: 'Luis', apellidos: 'Mora', correo: 'l@m.cl', password: 'levelup2026', tipoUsuario: 'Cliente' })
+      await crearUsuario({ nombre: 'Luis', apellidos: 'Mora', correo: 'l@m.cl', password: 'levelup2026', tipoUsuario: 'Cliente', run: '10000013K', region: 'R', comuna: 'C', direccion: 'Calle 1' })
       await actualizarUsuario('5', { nombre: 'Ana', apellidos: 'María Soto', correo: 'a@b.cl', direccion: 'x' })
-      expect(api.post).toHaveBeenCalledWith('/usuarios/registro', { nombre: 'Luis Mora', correo: 'l@m.cl', contrasena: 'levelup2026' })
-      expect(api.put).toHaveBeenCalledWith('/usuarios/5', { nombre: 'Ana María Soto', correo: 'a@b.cl' })
+      expect(api.post).toHaveBeenCalledWith('/usuarios/registro', { nombre: 'Luis Mora', correo: 'l@m.cl', contrasena: 'levelup2026', run: '10000013K', region: 'R', comuna: 'C', direccion: 'Calle 1' })
+      expect(api.put).toHaveBeenCalledWith('/usuarios/5', { nombre: 'Ana María Soto', correo: 'a@b.cl', direccion: 'x' })
     })
   })
 
@@ -156,8 +161,8 @@ describe('servicios (axios mockeado con spyOn)', () => {
       const post = spyOn(api, 'post').and.returnValues(
         Promise.resolve({ data: { id: 1 } }),
         Promise.resolve({ data: { token: 'jwt2', usuario: { run: '1', nombre: 'Ana', tipoUsuario: 'Cliente' } } }))
-      const { token } = await registrarUsuario({ nombre: 'Ana', apellidos: 'Soto', correo: 'ana@duoc.cl', password: 'clave1234' })
-      expect(post.calls.argsFor(0)).toEqual(['/auth/register', { nombre: 'Ana Soto', correo: 'ana@duoc.cl', contrasena: 'clave1234' }])
+      const { token } = await registrarUsuario({ nombre: 'Ana', apellidos: 'Soto', correo: 'ana@duoc.cl', password: 'clave1234', run: '10000013K', region: 'R', comuna: 'C', direccion: 'Calle 1' })
+      expect(post.calls.argsFor(0)).toEqual(['/auth/register', { nombre: 'Ana Soto', correo: 'ana@duoc.cl', contrasena: 'clave1234', run: '10000013K', region: 'R', comuna: 'C', direccion: 'Calle 1' }])
       expect(post.calls.argsFor(1)[0]).toBe('/auth/login')
       expect(token).toBe('jwt2')
     })

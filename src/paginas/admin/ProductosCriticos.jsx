@@ -8,7 +8,7 @@ export default function ProductosCriticos({ productos }) {
   const criticos = productos.filter(esCritico).sort((a, b) => a.stock - b.stock)
   return (
     <>
-      <div className="admin-topbar"><div><h1>Productos críticos</h1><p className="breadcrumb"><Link to="/admin/productos">Productos</Link> / Stock crítico</p></div></div>
+      <header className="admin-topbar"><div><h1>Productos críticos</h1><p className="breadcrumb"><Link to="/admin/productos">Productos</Link> / Stock crítico</p></div></header>
       <div className="panel">
         <div className="table-responsive">
           <table className="data-table">

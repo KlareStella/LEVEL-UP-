@@ -107,7 +107,10 @@ public class dataLoader {
 
                 producto teclado = new producto();
 
+                teclado.setCodigo("TEC001");
                 teclado.setNombre("Teclado Mecanico Demo");
+                teclado.setDescripcion("Teclado mecánico de demostración");
+                teclado.setStockCritico(5);
                 teclado.setPrecio(
                     new BigDecimal("29990")
                 );

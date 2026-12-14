@@ -10,8 +10,13 @@ describe('App (flujo completo de la tienda con la API simulada)', () => {
   beforeEach(() => {
     localStorage.clear()
     // La API simulada responde por URL: el catálogo, las categorías y (vacías) las órdenes/usuarios.
+    // /auth/me devuelve el usuario de la sesión guardada: es el rol que «confirma» el backend.
+    const usuarioActual = () => {
+      const s = JSON.parse(localStorage.getItem('lug_session') ?? 'null')
+      return s && { ...s, rol: s.tipoUsuario }
+    }
     spyOn(api, 'get').and.callFake((url) => Promise.resolve({
-      data: url === '/productos' ? PRODUCTS : url === '/categorias' ? CATEGORIES : [],
+      data: url === '/productos' ? PRODUCTS : url === '/categorias' ? CATEGORIES : url === '/auth/me' ? usuarioActual() : [],
     }))
   })
   afterAll(() => localStorage.clear())

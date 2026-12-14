@@ -1,6 +1,7 @@
 
 package tienda_backend.entidades;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.util.ArrayList;
@@ -22,6 +23,8 @@ public class categoria {
     @Column(length = 255)
     private String descripcion;
 
+    // @JsonIgnore: rompe la referencia circular categoría <-> producto al serializar
+    @JsonIgnore
     @OneToMany(mappedBy = "categoria")
     private List<producto> productos = new ArrayList<>();
 

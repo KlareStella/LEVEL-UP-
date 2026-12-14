@@ -41,7 +41,7 @@ export default function CategoriasAdmin({ productos, categorias = [], onCambio }
 
   return (
     <>
-      <div className="admin-topbar"><div><h1>Categorías</h1><p className="breadcrumb">Organiza los productos de la tienda</p></div></div>
+      <header className="admin-topbar"><div><h1>Categorías</h1><p className="breadcrumb">Organiza los productos de la tienda</p></div></header>
       <form className="panel" onSubmit={guardar} noValidate style={{ maxWidth: 520 }}>
         <Campo id="nombre-categoria" etiqueta={editando ? 'Editar categoría' : 'Nueva categoría'} error={error}>
           <input id="nombre-categoria" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej: Monitores" />

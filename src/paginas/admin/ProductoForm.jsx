@@ -5,7 +5,7 @@ import useFormulario from '../../hooks/useFormulario.js'
 import { actualizarProducto, crearProducto } from '../../servicios/productos.js'
 import { mensajeError } from '../../servicios/api.js'
 import { IMAGEN_POR_DEFECTO } from '../../servicios/adaptadores.js'
-import { decimalPositivo, enteroPositivo, maximo, minimo, requerido } from '../../utilidades/validaciones.js'
+import { decimalPositivo, enteroPositivo, maximo, requerido } from '../../utilidades/validaciones.js'
 
 
 // PÁGINA ADMIN: /admin/productos/nuevo  y  /admin/productos/:codigo/editar
@@ -42,7 +42,7 @@ function FormularioProducto({ existente, productos, categorias, onCambio }) {
   const reglas = {
     codigo: (v) => esEdicion ? null
       : !requerido(v) ? 'El código es obligatorio.'
-      : !minimo(v, 3) ? 'Mínimo 3 caracteres.'
+      : !/^[A-Za-z][A-Za-z0-9-]{2,29}$/.test(v.trim()) ? 'Entre 3 y 30 caracteres, empieza con una letra (letras, números o guion).'
       : productos.some((p) => p.codigo.toLowerCase() === v.trim().toLowerCase()) ? 'Ya existe un producto con ese código.' : null,
     categoria: (v) => requerido(v) ? null : 'Selecciona una categoría.',
     nombre: (v) => !requerido(v) ? 'El nombre es obligatorio.' : !maximo(v, 100) ? 'Máximo 100 caracteres.' : null,
@@ -89,17 +89,17 @@ function FormularioProducto({ existente, productos, categorias, onCambio }) {
 
   return (
     <>
-      <div className="admin-topbar">
+      <header className="admin-topbar">
         <div>
           <h1>{esEdicion ? 'Editar producto' : 'Nuevo producto'}</h1>
           <p className="breadcrumb"><Link to="/admin/productos">Productos</Link> / Formulario</p>
         </div>
-      </div>
+      </header>
 
       <form className="panel" onSubmit={guardar} noValidate style={{ maxWidth: 640 }}>
         {errorApi && <div className="form-alert is-visible is-error" role="alert">{errorApi}</div>}
         <div className="field-row">
-          <Campo id="codigo" etiqueta="Código de producto" error={f.errores.codigo} pista="Mínimo 3 caracteres. No editable una vez creado.">
+          <Campo id="codigo" etiqueta="Código de producto" error={f.errores.codigo} pista="Entre 3 y 30 caracteres, empieza con una letra. No editable una vez creado.">
             {campo('codigo', { placeholder: 'JM003', disabled: esEdicion })}
           </Campo>
           <Campo id="categoria" etiqueta="Categoría" error={f.errores.categoria}>

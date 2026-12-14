@@ -51,6 +51,7 @@ export default function App() {
   const [cargandoCatalogo, setCargandoCatalogo] = useState(true)
   const [carrito, setCarrito] = useState(leerCarrito)
   const [sesion, setSesion] = useState(leerSesion)
+  const [expirada, setExpirada] = useState(false)
 
   // Productos y categorías vienen de la API; las vistas de admin llaman a `cargarCatalogo` tras cada cambio.
   const cargarCatalogo = useCallback(async () => {
@@ -73,7 +74,8 @@ export default function App() {
 
   // Si el interceptor de axios detecta un 401 (token vencido), la sesión se cierra y se vuelve al login.
   useEffect(() => {
-    registrarAlExpirar(() => { setSesion(null); navegar('/login', { state: { expirada: true } }) })
+    // `expirada` también viaja en el estado de AdminLayout: sin eso su redirección al login pisaba este aviso.
+    registrarAlExpirar(() => { setExpirada(true); setSesion(null); navegar('/login', { state: { expirada: true } }) })
     return () => registrarAlExpirar(null)
   }, [navegar])
 
@@ -99,7 +101,9 @@ export default function App() {
   // Tras una compra pagada el stock cambió en la API: se vuelve a pedir el catálogo.
   const vaciar = () => { setCarrito([]); cargarCatalogo() }
 
-  const iniciarSesion = (usuario, token, refreshToken) => setSesion(guardarSesion(usuario, token, refreshToken))
+  const iniciarSesion = (usuario, token, refreshToken) => { setExpirada(false); setSesion(guardarSesion(usuario, token, refreshToken)) }
+  // El backend confirmó un rol distinto al guardado en el navegador: se corrige la sesión local.
+  const corregirRol = (usuario) => setSesion(guardarSesion({ ...sesion, ...usuario }))
   function cerrarSesion(destino = '/') {
     borrarSesion()
     setSesion(null)
@@ -136,7 +140,7 @@ export default function App() {
           <Route path="*" element={<NoEncontrada />} />
         </Route>
 
-        <Route path="/admin" element={<AdminLayout sesion={sesion} onSalir={cerrarSesion} />}>
+        <Route path="/admin" element={<AdminLayout sesion={sesion} onSalir={cerrarSesion} onRolVerificado={corregirRol} expirada={expirada} />}>
           {/* El Vendedor no tiene Dashboard: su pantalla de inicio es la lista de órdenes. */}
           <Route index element={esAdmin ? <Dashboard productos={productos} /> : <Navigate to="/admin/ordenes" replace />} />
 

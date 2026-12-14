@@ -15,7 +15,7 @@ export default function Ordenes() {
     const orden = datos
     return (
       <>
-        <div className="admin-topbar"><div><h1>Boleta {id}</h1><p className="breadcrumb"><Link to="/admin/ordenes">Órdenes</Link> / Boleta</p></div></div>
+        <header className="admin-topbar"><div><h1>Boleta {id}</h1><p className="breadcrumb"><Link to="/admin/ordenes">Órdenes</Link> / Boleta</p></div></header>
         <div className="panel">
           <Estado cargando={cargando} error={error} onReintentar={recargar}>
             {orden ? <ResumenOrden orden={orden} /> : <div className="empty-state">No existe la orden «{id}».</div>}
@@ -28,7 +28,7 @@ export default function Ordenes() {
   const ordenes = [...(datos ?? [])].reverse()
   return (
     <>
-      <div className="admin-topbar"><div><h1>Órdenes / Boletas</h1><p className="breadcrumb">Compras realizadas en la tienda</p></div></div>
+      <header className="admin-topbar"><div><h1>Órdenes / Boletas</h1><p className="breadcrumb">Compras realizadas en la tienda</p></div></header>
       <div className="panel">
         <Estado cargando={cargando} error={error} onReintentar={recargar}>
         <div className="table-responsive">

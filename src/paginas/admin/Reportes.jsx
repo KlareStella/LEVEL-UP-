@@ -26,7 +26,7 @@ export default function Reportes() {
   const r = resumenVentas(datos ?? [])
   return (
     <>
-      <div className="admin-topbar"><div><h1>Reportes</h1><p className="breadcrumb">Ventas de la tienda</p></div></div>
+      <header className="admin-topbar"><div><h1>Reportes</h1><p className="breadcrumb">Ventas de la tienda</p></div></header>
       <Estado cargando={cargando} error={error} onReintentar={recargar}>
       <div className="stat-grid">
         <div className="stat-card"><p className="stat-label">Órdenes pagadas</p><p className="stat-value">{r.ordenes}</p></div>

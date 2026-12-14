@@ -10,8 +10,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import tienda_backend.dto.registroUsuarioDTO;
+import tienda_backend.entidades.tokenRefresco;
 import tienda_backend.entidades.usuario;
 import tienda_backend.exception.noAutorizadoException;
+import tienda_backend.repository.tokenRefrescoRepository;
 import tienda_backend.repository.usuarioRepository;
 import tienda_backend.service.usuarioService;
 
@@ -28,6 +30,9 @@ public class authServiceTest {
     @Mock
     private usuarioService usuarios;
 
+    @Mock
+    private tokenRefrescoRepository tokens;
+
     private final PasswordEncoder encoder = new BCryptPasswordEncoder();
 
     private jwtService jwt;
@@ -41,7 +46,7 @@ public class authServiceTest {
         jwt = new jwtService(
             "clave-de-prueba-con-mas-de-32-caracteres-ok", 15, 7);
 
-        service = new authService(repositorio, usuarios, encoder, jwt);
+        service = new authService(repositorio, usuarios, encoder, jwt, tokens);
 
         vendedor = new usuario();
         vendedor.setId(2L);
@@ -98,8 +103,9 @@ public class authServiceTest {
         nuevo.setCorreo("ana@gmail.com");
         nuevo.setRol("CLIENTE");
 
-        registroUsuarioDTO datos =
-            new registroUsuarioDTO("Ana", "ana@gmail.com", "clave12345");
+        registroUsuarioDTO datos = new registroUsuarioDTO(
+            "Ana", "ana@gmail.com", "clave12345",
+            "10000013K", "Metropolitana", "Santiago", "Calle 1 #123");
 
         when(usuarios.registrar(datos)).thenReturn(nuevo);
 
@@ -117,11 +123,49 @@ public class authServiceTest {
             .thenReturn(Optional.of(vendedor));
 
         String refresh = jwt.generarRefresh(vendedor);
+        String jti = jwt.validarRefresh(refresh).getId();
+
+        // El token fue emitido por el servidor y todavía no se ha usado
+        when(tokens.findById(jti)).thenReturn(Optional.of(
+            new tokenRefresco(jti, 2L, java.time.Instant.now().plusSeconds(600))));
 
         authRespuestaDTO r = service.renovar(new refreshDTO(refresh));
 
         assertEquals("vendedor@tienda.local",
             jwt.validarAcceso(r.accessToken()).getSubject());
+
+        // Rotación: se entrega un refresh token distinto y el usado queda revocado
+        assertNotEquals(refresh, r.refreshToken());
+        verify(tokens).save(argThat(t -> t.getId().equals(jti) && t.isRevocado()));
+    }
+
+    @Test
+    void refreshReutilizadoCierraTodasLasSesiones() {
+
+        String refresh = jwt.generarRefresh(vendedor);
+        String jti = jwt.validarRefresh(refresh).getId();
+
+        tokenRefresco usado =
+            new tokenRefresco(jti, 2L, java.time.Instant.now().plusSeconds(600));
+        usado.setRevocado(true);
+
+        when(tokens.findById(jti)).thenReturn(Optional.of(usado));
+
+        assertThrows(noAutorizadoException.class,
+            () -> service.renovar(new refreshDTO(refresh)));
+
+        verify(tokens).revocarTodos(2L);
+    }
+
+    @Test
+    void refreshNoRegistradoFalla() {
+
+        String refresh = jwt.generarRefresh(vendedor);
+
+        when(tokens.findById(anyString())).thenReturn(Optional.empty());
+
+        assertThrows(noAutorizadoException.class,
+            () -> service.renovar(new refreshDTO(refresh)));
     }
 
     @Test
@@ -140,6 +184,10 @@ public class authServiceTest {
             .thenReturn(Optional.empty());
 
         String refresh = jwt.generarRefresh(vendedor);
+        String jti = jwt.validarRefresh(refresh).getId();
+
+        when(tokens.findById(jti)).thenReturn(Optional.of(
+            new tokenRefresco(jti, 2L, java.time.Instant.now().plusSeconds(600))));
 
         assertThrows(noAutorizadoException.class,
             () -> service.renovar(new refreshDTO(refresh)));

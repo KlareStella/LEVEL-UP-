@@ -19,7 +19,7 @@ export default function ProductoDetalleAdmin({ productos }) {
 
   return (
     <>
-      <div className="admin-topbar"><div><h1>{p.nombre}</h1><p className="breadcrumb"><Link to="/admin/productos">Productos</Link> / {p.codigo}</p></div></div>
+      <header className="admin-topbar"><div><h1>{p.nombre}</h1><p className="breadcrumb"><Link to="/admin/productos">Productos</Link> / {p.codigo}</p></div></header>
       <div className="panel">
         <div className="d-flex flex-wrap gap-4">
           {p.imagen && <img src={rutaImagen(p.imagen)} alt={p.nombre} style={{ width: 220, maxWidth: '100%', objectFit: 'cover', borderRadius: 8 }} />}

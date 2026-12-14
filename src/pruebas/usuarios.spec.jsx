@@ -6,7 +6,7 @@ import Catalogo from '../paginas/Catalogo.jsx'
 import Blogs from '../paginas/Blogs.jsx'
 import Nosotros from '../paginas/Nosotros.jsx'
 import api from '../servicios/api.js'
-import { exito, producto, rechazo, renderizarEnRuta } from './ayudas.jsx'
+import { esperarQue, exito, producto, rechazo, renderizarEnRuta } from './ayudas.jsx'
 
 const escribir = (etiqueta, valor) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } })
 
@@ -46,7 +46,7 @@ describe('UsuariosAdmin (CRUD de usuarios contra la API)', () => {
     fireEvent.click(screen.getAllByText('Eliminar')[1])
     expect(api.delete).not.toHaveBeenCalled()
     fireEvent.click(screen.getAllByText('Eliminar')[1])
-    await waitFor(() => expect(screen.queryByText('vrojas@gmail.com')).toBeNull())
+    await esperarQue(() => screen.queryByText('vrojas@gmail.com') === null, 'el usuario sigue en la lista')
     expect(confirmar).toHaveBeenCalledTimes(2)
     expect(api.delete).toHaveBeenCalledOnceWith('/usuarios/987654325')
   })
@@ -74,7 +74,10 @@ describe('UsuarioForm', () => {
     llenarValido()
     fireEvent.click(screen.getByRole('button', { name: /Guardar/ }))
     expect(await screen.findByText('LISTADO USUARIOS')).toBeTruthy()
-    expect(api.post).toHaveBeenCalledWith('/usuarios/registro', { nombre: 'Luis Mora', correo: 'luis@gmail.com', contrasena: 'levelup2026' })
+    expect(api.post).toHaveBeenCalledWith('/usuarios/registro', jasmine.objectContaining({ nombre: 'Luis Mora', correo: 'luis@gmail.com', contrasena: 'levelup2026' }))
+    const enviado = api.post.calls.mostRecent().args[1]
+    expect(enviado.run).toBeTruthy() // el RUN, la región, la comuna y la dirección ahora llegan al backend
+    expect(enviado.direccion).toBeTruthy()
   })
 
   it('si la API responde 409 muestra que el usuario ya existe y no navega', async () => {
@@ -105,7 +108,8 @@ describe('UsuarioForm', () => {
     expect(await screen.findByText('LISTADO USUARIOS')).toBeTruthy()
     const [url, cuerpo] = api.put.calls.mostRecent().args
     expect(url).toBe('/usuarios/123456785')
-    expect(cuerpo).toEqual({ nombre: 'Admin Level-Up', correo: 'admin@duoc.cl' }) // sin contraseña; la API solo guarda nombre y correo
+    expect(cuerpo).toEqual(jasmine.objectContaining({ nombre: 'Admin Level-Up', correo: 'admin@duoc.cl', direccion: 'Nueva 456' }))
+    expect(cuerpo.contrasena).toBeUndefined() // nunca se envía la contraseña al editar
   })
 
   it('editar un RUN que no existe muestra el aviso', async () => {

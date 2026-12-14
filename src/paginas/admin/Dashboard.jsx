@@ -16,9 +16,9 @@ export default function Dashboard({ productos }) {
 
   return (
     <>
-      <div className="admin-topbar">
+      <header className="admin-topbar">
         <div><h1>Dashboard</h1><p className="breadcrumb">Resumen general de la tienda</p></div>
-      </div>
+      </header>
 
       <Estado cargando={cargando} error={error} onReintentar={recargar}>
       <div className="stat-grid">

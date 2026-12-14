@@ -13,7 +13,7 @@ npm run build      # genera dist/
 npm run preview    # revisa dist/ antes de publicar
 ```
 
-Requiere Node 22 o superior y la API en marcha (por defecto `http://localhost:8080/api/v1`).
+Requiere Node 22 o superior y la API en marcha (por defecto `http://localhost:8081/api/v1`; el backend corre en el puerto 8081).
 `VITE_API_URL` se lee al compilar: si cambia la URL de la API, vuelve a ejecutar `npm run build`.
 
 ## Conexión con la API
@@ -22,7 +22,7 @@ Todo el acceso a datos pasa por `src/servicios/` (una sola instancia de axios en
 
 | Archivo | Qué hace |
 |---|---|
-| `api.js` | `axios.create` con `baseURL = VITE_API_URL`. **Interceptor de petición:** agrega `Authorization: Bearer <token>` (salvo en `/auth/*`). **Interceptor de respuesta:** ante un `401` con sesión activa renueva el token con `POST /auth/refresh` y repite la petición una vez; si no se puede renovar, borra la sesión y lleva a `/login` con el aviso «Tu sesión expiró». |
+| `api.js` | `axios.create` con `baseURL = VITE_API_URL`. **Interceptor de petición:** agrega `Authorization: Bearer <token>` (salvo en `/auth/login`, `/auth/register` y `/auth/refresh`; `/auth/me` sí lleva token). **Interceptor de respuesta:** ante un `401` con sesión activa renueva el token con `POST /auth/refresh` y repite la petición una vez; si no se puede renovar, borra la sesión y lleva a `/login` con el aviso «Tu sesión expiró». |
 | `auth.js` | `POST /auth/login` y `POST /auth/register` (la contraseña **no se compara en el navegador**); normaliza el rol `ADMIN` / `VENDEDOR` / `CLIENTE` a `Administrador` / `Vendedor` / `Cliente`. |
 | `productos.js`, `categorias.js`, `usuarios.js`, `ordenes.js` | CRUD contra la API (reemplazan a los antiguos `crud.js` y `baseDatos.js`). |
 

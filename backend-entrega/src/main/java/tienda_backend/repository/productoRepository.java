@@ -26,4 +26,8 @@ Optional<producto> buscarParaVenta(
     );
 
     List<producto> findByCategoria_Id(Long categoriaId);
+
+    Optional<producto> findByCodigoIgnoreCase(String codigo);
+
+    boolean existsByCodigoIgnoreCase(String codigo);
 }

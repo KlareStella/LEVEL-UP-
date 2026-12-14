@@ -84,6 +84,12 @@ public class securityConfig {
                     "/v3/api-docs/**"
                 ).permitAll()
 
+                // Preflight de CORS
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                // Datos de la sesión: necesita token (va antes que el permitAll de /auth/**)
+                .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
+
                 // Login, registro y renovación de token
                 .requestMatchers("/api/v1/auth/**").permitAll()
 

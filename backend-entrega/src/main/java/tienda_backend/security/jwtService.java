@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Genera y valida los JWT (HS256).
@@ -104,6 +105,7 @@ public class jwtService {
             .subject(u.getCorreo())
             .issuedAt(ahora)
             .expiresAt(ahora.plus(vida))
+            .id(UUID.randomUUID().toString()) // jti: identifica cada token (permite rotar el refresh)
             .claim("tipo", tipo)
             .claim("uid", u.getId())
             .claim("roles", List.of(u.getRol()))

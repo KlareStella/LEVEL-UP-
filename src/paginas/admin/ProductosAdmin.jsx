@@ -11,7 +11,7 @@ export default function ProductosAdmin({ productos, sesion, onCambio }) {
   const [error, setError] = useState('')
 
   async function eliminar(codigo) {
-    if (!confirm('¿Eliminar este producto del catálogo?')) return
+    if (!window.confirm('¿Eliminar este producto del catálogo?')) return
     try {
       await eliminarProducto(codigo)
       setError('')
@@ -23,10 +23,10 @@ export default function ProductosAdmin({ productos, sesion, onCambio }) {
 
   return (
     <>
-      <div className="admin-topbar">
+      <header className="admin-topbar">
         <div><h1>Productos</h1><p className="breadcrumb">{puedeEditar ? 'Gestiona el catálogo de la tienda' : 'Catálogo de la tienda (solo consulta)'}</p></div>
         {puedeEditar && <Link to="/admin/productos/nuevo" className="btn btn-primary">+ Nuevo producto</Link>}
-      </div>
+      </header>
       {error && <div className="form-alert is-visible is-error" role="alert">{error}</div>}
 
       <div className="panel">
