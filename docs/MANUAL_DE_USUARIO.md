@@ -12,7 +12,7 @@ Cada sección tiene un recuadro **[Pantallazo]** con el nombre sugerido para la 
 
 ### 1.1 Registrarse
 1. Pulsa **Iniciar sesión** (arriba a la derecha) y luego **Regístrate aquí**.
-2. Completa RUN (sin puntos ni guion, con dígito verificador), nombre, apellidos, correo (`@duoc.cl`, `@profesor.duoc.cl` o `@gmail.com`), contraseña de 4 a 10 caracteres, región, comuna y dirección.
+2. Completa RUN (sin puntos ni guion, con dígito verificador), nombre, apellidos, correo (`@duoc.cl`, `@profesor.duoc.cl` o `@gmail.com`), contraseña de 8 a 64 caracteres, región, comuna y dirección.
 3. Pulsa **Registrarme**. Si los datos son válidos, la cuenta se crea y entras con la sesión iniciada.
 4. Si el correo o el RUN ya existen, verás «Ya existe una cuenta registrada con ese correo o RUN».
 

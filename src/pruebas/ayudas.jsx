@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 
 export const producto = (extra = {}) => ({
@@ -18,3 +18,8 @@ export const rechazo = (status, datos = {}) => () =>
   Promise.reject(Object.assign(new Error(`HTTP ${status}`), { response: { status, data: datos } }))
 export const sinConexion = () => () =>
   Promise.reject(Object.assign(new Error('Network Error'), { request: {} }))
+
+// `expect` de Jasmine NO lanza excepción: dentro de waitFor(() => expect(...)) la primera vez «pasa» y deja el fallo
+// registrado, sin reintentar. Esta ayuda sí lanza, así waitFor reintenta hasta que la condición se cumple.
+export const esperarQue = (condicion, mensaje = 'La condición no se cumplió a tiempo.') =>
+  waitFor(() => { if (!condicion()) throw new Error(mensaje) })

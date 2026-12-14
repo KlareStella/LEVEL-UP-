@@ -11,6 +11,7 @@ import tienda_backend.repository.categoriaRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import tienda_backend.exception.conflictoException;
 import tienda_backend.exception.recursoNoEncontradoException;
 
 @Service
@@ -54,6 +55,23 @@ public class productoService {
         return repository.findByCategoria_Id(categoriaId);
     }
 
+    // La referencia puede ser el id numérico (12) o el código de negocio (JM001)
+    @Transactional(readOnly = true)
+    public producto buscarPorReferencia(String referencia) {
+
+        if (referencia != null && referencia.matches("[0-9]{1,18}")) {
+            return buscarPorId(Long.parseLong(referencia));
+        }
+
+        return repository.findByCodigoIgnoreCase(
+                referencia == null ? "" : referencia.trim())
+            .orElseThrow(() ->
+                new recursoNoEncontradoException(
+                    "Producto no encontrado: " + referencia
+                )
+            );
+    }
+
     private void validar(producto datos) {
 
         if (datos.getNombre() == null ||
@@ -73,6 +91,18 @@ public class productoService {
         if (datos.getStock() < 0) {
             throw new IllegalArgumentException(
                 "El stock no puede ser negativo"
+            );
+        }
+
+        if (datos.getStockCritico() < 0) {
+            throw new IllegalArgumentException(
+                "El stock crítico no puede ser negativo"
+            );
+        }
+
+        if (datos.getDescuento() < 0 || datos.getDescuento() > 90) {
+            throw new IllegalArgumentException(
+                "El descuento debe estar entre 0 y 90"
             );
         }
 
@@ -102,10 +132,33 @@ public class productoService {
             nuevo.getCategoria().getId()
         );
 
+        // Código de negocio: se normaliza y debe ser único
+        if (nuevo.getCodigo() != null && nuevo.getCodigo().isBlank()) {
+            nuevo.setCodigo(null);
+        }
+
+        if (nuevo.getCodigo() != null) {
+            nuevo.setCodigo(nuevo.getCodigo().trim().toUpperCase());
+
+            if (repository.existsByCodigoIgnoreCase(nuevo.getCodigo())) {
+                throw new conflictoException(
+                    "Ya existe un producto con el código " + nuevo.getCodigo()
+                );
+            }
+        }
+
         nuevo.setId(null);
         nuevo.setCategoria(categoriaExistente);
 
-        return repository.save(nuevo);
+        producto guardado = repository.save(nuevo);
+
+        // Sin código enviado: se genera uno a partir del id (P0001, P0002...)
+        if (guardado.getCodigo() == null && guardado.getId() != null) {
+            guardado.setCodigo(String.format("P%04d", guardado.getId()));
+            guardado = repository.save(guardado);
+        }
+
+        return guardado;
     }
 
     @Transactional
@@ -119,9 +172,14 @@ public class productoService {
             datos.getCategoria().getId()
         );
 
+        // El código no cambia una vez creado
         existente.setNombre(datos.getNombre());
+        existente.setDescripcion(datos.getDescripcion());
+        existente.setImagen(datos.getImagen());
         existente.setPrecio(datos.getPrecio());
+        existente.setDescuento(datos.getDescuento());
         existente.setStock(datos.getStock());
+        existente.setStockCritico(datos.getStockCritico());
         existente.setCategoria(categoriaExistente);
 
         return repository.save(existente);

@@ -12,7 +12,8 @@ const api = axios.create({
 let alExpirar = null
 export const registrarAlExpirar = (fn) => { alExpirar = fn }
 
-const esRutaAuth = (url) => String(url ?? '').includes('/auth/')
+// /auth/login, /auth/register y /auth/refresh van sin token; /auth/me es la excepción: necesita el Bearer.
+const esRutaAuth = (url) => String(url ?? '').includes('/auth/') && !String(url).includes('/auth/me')
 
 // Interceptor de petición: agrega Authorization: Bearer <token> si hay sesión.
 // Las rutas /auth/* van SIN token: el backend rechaza un Bearer vencido incluso en rutas públicas.

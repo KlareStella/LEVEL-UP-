@@ -13,7 +13,8 @@ export function normalizarUsuario(u) {
   const { password, contrasena, rol, role, ...resto } = u
   const usuario = { ...resto, tipoUsuario: normalizarRol(u.tipoUsuario ?? rol ?? role) }
   // El backend identifica al usuario por `id` y guarda un solo campo `nombre`.
-  if (usuario.run === undefined && u.id != null) usuario.run = String(u.id)
+  // Si el usuario es antiguo y no tiene RUN, se usa el id como identificador de respaldo.
+  if (!usuario.run && u.id != null) usuario.run = String(u.id)
   if (usuario.apellidos === undefined && typeof usuario.nombre === 'string') {
     Object.assign(usuario, separarNombre(usuario.nombre))
   }
@@ -36,11 +37,15 @@ export async function iniciarSesion({ correo, password }) {
 
 // Registra un cliente. Si la API no devuelve token al registrar, inicia sesión a continuación.
 export async function registrarUsuario(datos) {
-  // POST /auth/register (registroUsuarioDTO): solo guarda nombre completo, correo y contraseña; el rol siempre es CLIENTE.
+  // POST /auth/register (registroUsuarioDTO): guarda nombre completo, correo, contraseña, RUN, región, comuna y dirección; el rol siempre es CLIENTE.
   const { data } = await api.post('/auth/register', {
     nombre: nombreCompleto(datos),
     correo: datos.correo,
     contrasena: datos.password,
+    run: datos.run,
+    region: datos.region,
+    comuna: datos.comuna,
+    direccion: datos.direccion,
   })
   try {
     return extraerSesion(data)
@@ -48,3 +53,7 @@ export async function registrarUsuario(datos) {
     return iniciarSesion({ correo: datos.correo, password: datos.password })
   }
 }
+
+// Pregunta al backend quién es el dueño del token (GET /auth/me). El rol viene de la base de datos,
+// no del localStorage, así que sirve para confirmar el rol antes de mostrar el panel de administración.
+export const obtenerPerfil = () => api.get('/auth/me').then((r) => normalizarUsuario(r.data))

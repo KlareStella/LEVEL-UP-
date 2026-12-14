@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tienda_backend.entidades.categoria;
+import tienda_backend.exception.recursoNoEncontradoException;
 import tienda_backend.repository.categoriaRepository;
 
 import java.util.List;
@@ -29,7 +30,7 @@ public class categoriaService {
     public categoria buscarPorId(Long id) {
         return repository.findById(id)
                 .orElseThrow(() ->
-                    new IllegalArgumentException(
+                    new recursoNoEncontradoException(
                         "Categoria no encontrada: " + id
                     )
                 );

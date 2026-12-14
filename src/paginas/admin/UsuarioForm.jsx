@@ -93,12 +93,12 @@ function FormularioUsuario({ existente, usuarios }) {
 
   return (
     <>
-      <div className="admin-topbar">
+      <header className="admin-topbar">
         <div>
           <h1>{esEdicion ? 'Editar usuario' : 'Nuevo usuario'}</h1>
           <p className="breadcrumb"><Link to="/admin/usuarios">Usuarios</Link> / Formulario</p>
         </div>
-      </div>
+      </header>
 
       <form className="panel" onSubmit={guardar} noValidate style={{ maxWidth: 640 }}>
         {errorApi && <div className="form-alert is-visible is-error" role="alert">{errorApi}</div>}

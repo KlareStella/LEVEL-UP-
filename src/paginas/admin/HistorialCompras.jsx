@@ -13,7 +13,7 @@ export default function HistorialCompras() {
   const ordenes = todas.filter((o) => o.run === run)
   return (
     <>
-      <div className="admin-topbar"><div><h1>Historial de compras</h1><p className="breadcrumb"><Link to="/admin/usuarios">Usuarios</Link> / {usuario ? `${usuario.nombre} ${usuario.apellidos}` : run}</p></div></div>
+      <header className="admin-topbar"><div><h1>Historial de compras</h1><p className="breadcrumb"><Link to="/admin/usuarios">Usuarios</Link> / {usuario ? `${usuario.nombre} ${usuario.apellidos}` : run}</p></div></header>
       <div className="panel">
         <Estado cargando={cargando} error={error} onReintentar={recargar}>
         <div className="table-responsive">

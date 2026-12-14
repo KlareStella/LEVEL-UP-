@@ -135,3 +135,7 @@
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
   .admin-main { padding: 20px; }
 }
+
+/* Etiquetas semánticas del panel: <nav> ocupa el espacio que antes tenía el <ul> */
+.admin-sidebar nav { flex: 1; }
+.admin-sidebar .admin-nav { flex: none; }

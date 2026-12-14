@@ -12,7 +12,7 @@ export default function UsuariosAdmin() {
   const usuarios = datos ?? []
 
   async function eliminar(run) {
-    if (!confirm('¿Eliminar este usuario?')) return
+    if (!window.confirm('¿Eliminar este usuario?')) return
     try {
       await eliminarUsuario(run)
       setErrorEliminar('')
@@ -24,10 +24,10 @@ export default function UsuariosAdmin() {
 
   return (
     <>
-      <div className="admin-topbar">
+      <header className="admin-topbar">
         <div><h1>Usuarios</h1><p className="breadcrumb">Administra clientes, vendedores y administradores</p></div>
         <Link to="/admin/usuarios/nuevo" className="btn btn-primary">+ Nuevo usuario</Link>
-      </div>
+      </header>
 
       {errorEliminar && <div className="form-alert is-visible is-error" role="alert">{errorEliminar}</div>}
       <div className="panel">

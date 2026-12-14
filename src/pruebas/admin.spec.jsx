@@ -9,7 +9,7 @@ import Ordenes from '../paginas/admin/Ordenes.jsx'
 import AdminLayout from '../componentes/AdminLayout.jsx'
 import SoloRoles from '../componentes/SoloRoles.jsx'
 import api from '../servicios/api.js'
-import { exito, producto, rechazo, renderizarEnRuta } from './ayudas.jsx'
+import { esperarQue, exito, producto, rechazo, renderizarEnRuta } from './ayudas.jsx'
 
 const lista = [
   producto({ codigo: 'A1', nombre: 'Normal', stock: 20, stockCritico: 5 }),
@@ -57,7 +57,7 @@ describe('Panel admin · productos', () => {
     const onCambio = jasmine.createSpy('onCambio')
     renderizarEnRuta(<ProductosAdmin productos={lista} sesion={{ tipoUsuario: 'Administrador' }} onCambio={onCambio} />)
     fireEvent.click(screen.getAllByText('Eliminar')[0])
-    await waitFor(() => expect(onCambio).toHaveBeenCalledTimes(1))
+    await esperarQue(() => onCambio.calls.count() === 1, 'onCambio no se llamó una vez')
     expect(window.confirm).toHaveBeenCalled()
     expect(api.delete).toHaveBeenCalledOnceWith('/productos/A1')
   })
@@ -151,7 +151,7 @@ describe('Panel admin · reportes, órdenes y categorías', () => {
     renderizarEnRuta(<CategoriasAdmin productos={lista} categorias={[{ value: 'accesorios', label: 'Accesorios' }]} onCambio={onCambio} />)
     fireEvent.change(screen.getByLabelText('Nueva categoría'), { target: { value: 'Monitores 4K' } })
     fireEvent.click(screen.getByText('Crear categoría'))
-    await waitFor(() => expect(onCambio).toHaveBeenCalledTimes(1))
+    await esperarQue(() => onCambio.calls.count() === 1, 'onCambio no se llamó una vez')
     expect(api.post).toHaveBeenCalledWith('/categorias', { nombre: 'Monitores 4K', descripcion: '' })
   })
 
@@ -169,7 +169,7 @@ describe('Panel admin · reportes, órdenes y categorías', () => {
     const onCambio = jasmine.createSpy('onCambio')
     renderizarEnRuta(<CategoriasAdmin productos={lista} categorias={[{ value: 'vacia', label: 'Vacía' }]} onCambio={onCambio} />)
     fireEvent.click(screen.getByText('vacia').closest('tr').querySelector('button.danger'))
-    await waitFor(() => expect(onCambio).toHaveBeenCalledTimes(1))
+    await esperarQue(() => onCambio.calls.count() === 1, 'onCambio no se llamó una vez')
     expect(api.delete).toHaveBeenCalledWith('/categorias/vacia')
   })
 
@@ -195,9 +195,13 @@ describe('AdminLayout (guardia por rol y menú según el rol)', () => {
   it('sin sesión redirige al login', () => { montar(null); expect(screen.getByText('LOGIN')).toBeTruthy() })
   it('un cliente vuelve a la tienda', () => { montar({ tipoUsuario: 'Cliente', nombre: 'Ana' }); expect(screen.getByText('TIENDA')).toBeTruthy() })
 
-  it('el Vendedor solo ve Órdenes y Productos: sin Dashboard, Críticos, Categorías, Reportes, Perfil ni Usuarios', () => {
-    montar({ tipoUsuario: 'Vendedor', nombre: 'Val', apellidos: 'R' })
-    expect(screen.getByText('INICIO ADMIN')).toBeTruthy()
+  // El panel confirma el rol con el backend (GET /auth/me) antes de mostrarse.
+  const backendDice = (rol) => spyOn(api, 'get').and.callFake(exito({ id: 1, nombre: 'X', rol }))
+
+  it('el Vendedor solo ve Órdenes y Productos: sin Dashboard, Críticos, Categorías, Reportes, Perfil ni Usuarios', async () => {
+    backendDice('VENDEDOR')
+    montar({ id: 1, tipoUsuario: 'Vendedor', nombre: 'Val', apellidos: 'R' })
+    expect(await screen.findByText('INICIO ADMIN')).toBeTruthy()
     expect(screen.getByText(/Órdenes/)).toBeTruthy()
     expect(screen.getByText(/Productos/)).toBeTruthy()
     for (const oculto of [/Dashboard/, /Críticos/, /Categorías/, /Reportes/, /Perfil/, /Usuarios/]) {
@@ -205,11 +209,45 @@ describe('AdminLayout (guardia por rol y menú según el rol)', () => {
     }
   })
 
-  it('el Administrador ve el menú completo', () => {
-    montar({ tipoUsuario: 'Administrador', nombre: 'Admin' })
+  it('mientras verifica el rol muestra «Verificando permisos» y no el panel', () => {
+    backendDice('ADMIN')
+    montar({ id: 1, tipoUsuario: 'Administrador', nombre: 'Admin' })
+    expect(screen.getByText('Verificando permisos…')).toBeTruthy()
+    expect(screen.queryByText('INICIO ADMIN')).toBeNull()
+  })
+
+  it('si el backend responde un rol distinto al guardado en el navegador, avisa para corregir la sesión', async () => {
+    backendDice('VENDEDOR')
+    const onRolVerificado = jasmine.createSpy('onRolVerificado')
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/admin" element={<AdminLayout sesion={{ id: 1, tipoUsuario: 'Administrador', nombre: 'Falso' }} onSalir={() => {}} onRolVerificado={onRolVerificado} />}><Route index element={<p>INICIO ADMIN</p>} /></Route>
+        </Routes>
+      </MemoryRouter>)
+    await screen.findByText('INICIO ADMIN')
+    expect(onRolVerificado).toHaveBeenCalledWith(jasmine.objectContaining({ tipoUsuario: 'Vendedor' }))
+  })
+
+  it('si no se puede confirmar el rol con el servidor no muestra el panel y ofrece reintentar', async () => {
+    spyOn(api, 'get').and.callFake(rechazo(500))
+    montar({ id: 1, tipoUsuario: 'Administrador', nombre: 'Admin' })
+    expect(await screen.findByText(/No se pudo confirmar tu rol/)).toBeTruthy()
+    expect(screen.getByText('Reintentar')).toBeTruthy()
+    expect(screen.queryByText('INICIO ADMIN')).toBeNull()
+  })
+
+  it('el Administrador ve el menú completo', async () => {
+    backendDice('ADMIN')
+    montar({ id: 1, tipoUsuario: 'Administrador', nombre: 'Admin' })
+    await screen.findByText('INICIO ADMIN')
     for (const visible of [/Dashboard/, /Órdenes/, /Productos/, /Críticos/, /Categorías/, /Reportes/, /Usuarios/, /Perfil/]) {
       expect(screen.getByText(visible)).toBeTruthy()
     }
+    // Etiquetas semánticas del panel
+    expect(document.querySelector('nav[aria-label]')).not.toBeNull()
+    expect(document.querySelector('main.admin-main')).not.toBeNull()
+    expect(document.querySelector('header.admin-brand')).not.toBeNull()
   })
 })
 

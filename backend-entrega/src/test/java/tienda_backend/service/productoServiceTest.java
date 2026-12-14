@@ -119,4 +119,72 @@ public class productoServiceTest {
         verify(productoRepo, never())
             .save(any(producto.class));
     }
+
+    @Test
+    void debeGenerarCodigoSiNoSeEnvia() {
+
+        producto p = crearProductoValido();
+
+        when(categoriaRepo.findById(1L))
+            .thenReturn(Optional.of(p.getCategoria()));
+
+        when(productoRepo.save(any(producto.class)))
+            .thenAnswer(inv -> {
+                producto g = inv.getArgument(0);
+                g.setId(7L);
+                return g;
+            });
+
+        producto resultado = service.guardar(p);
+
+        assertEquals("P0007", resultado.getCodigo());
+    }
+
+    @Test
+    void debeRechazarCodigoRepetido() {
+
+        producto p = crearProductoValido();
+        p.setCodigo("JM001");
+
+        when(categoriaRepo.findById(1L))
+            .thenReturn(Optional.of(p.getCategoria()));
+
+        when(productoRepo.existsByCodigoIgnoreCase("JM001"))
+            .thenReturn(true);
+
+        assertThrows(
+            tienda_backend.exception.conflictoException.class,
+            () -> service.guardar(p)
+        );
+
+        verify(productoRepo, never()).save(any(producto.class));
+    }
+
+    @Test
+    void debeBuscarPorCodigoOPorId() {
+
+        producto p = crearProductoValido();
+        p.setId(3L);
+        p.setCodigo("JM001");
+
+        when(productoRepo.findByCodigoIgnoreCase("jm001"))
+            .thenReturn(Optional.of(p));
+        when(productoRepo.findById(3L))
+            .thenReturn(Optional.of(p));
+
+        assertSame(p, service.buscarPorReferencia("jm001"));
+        assertSame(p, service.buscarPorReferencia("3"));
+    }
+
+    @Test
+    void debeRechazarDescuentoSobre90() {
+
+        producto p = crearProductoValido();
+        p.setDescuento(95);
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> service.guardar(p)
+        );
+    }
 }

@@ -285,7 +285,8 @@ describe('Checkout (formulario, mock de pago, API de órdenes y navegación)', (
     fireEvent.click(screen.getByRole('button', { name: /Pagar ahora/ }))
     expect(await screen.findByText(/Se ha realizado la compra/)).toBeTruthy()
     expect(pago).toHaveBeenCalledWith({ total: 40000, simularRechazo: false })
-    expect(api.post).toHaveBeenCalledWith('/boletas', { usuarioId: 3, items: [{ productoId: 1, cantidad: 2 }] })
+    expect(api.post).toHaveBeenCalledWith('/boletas', jasmine.objectContaining({ usuarioId: 3, items: [{ productoId: 1, cantidad: 2 }] }))
+    expect(api.post.calls.mostRecent().args[1].despacho).toBeDefined() // el despacho viaja a la boleta
     expect(api.patch).toHaveBeenCalledWith('/boletas/7/confirmar', { descuentoPorcentaje: 0 })
     expect(onVaciar).toHaveBeenCalledTimes(1)
     expect(screen.getByText(/Pedro Hacker/)).toBeTruthy()

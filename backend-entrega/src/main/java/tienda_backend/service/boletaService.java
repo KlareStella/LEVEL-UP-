@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tienda_backend.dto.crearBoletaDTO;
+import tienda_backend.dto.despachoDTO;
+import tienda_backend.exception.recursoNoEncontradoException;
 import tienda_backend.dto.itemVentaDTO;
 
 import tienda_backend.entidades.boleta;
@@ -51,7 +53,7 @@ public class boletaService {
     public boleta buscarPorId(Long id) {
         return boletaRepo.findById(id)
                 .orElseThrow(() ->
-                    new IllegalArgumentException(
+                    new recursoNoEncontradoException(
                         "Boleta no encontrada: " + id
                     )
                 );
@@ -91,6 +93,17 @@ public class boletaService {
         boleta nueva = new boleta();
         nueva.setUsuario(comprador);
         nueva.setEstado("PENDIENTE");
+
+        // Despacho: se guarda con la boleta
+        despachoDTO despacho = solicitud.despacho();
+
+        if (despacho != null) {
+            nueva.setDespachoCalle(despacho.calle());
+            nueva.setDespachoDepartamento(despacho.departamento());
+            nueva.setDespachoRegion(despacho.region());
+            nueva.setDespachoComuna(despacho.comuna());
+            nueva.setDespachoIndicaciones(despacho.indicaciones());
+        }
 
         BigDecimal total = BigDecimal.ZERO;
         Set<Long> idsProductos = new HashSet<>();
@@ -198,7 +211,7 @@ public class boletaService {
 
         boleta venta = boletaRepo.buscarParaConfirmar(id)
             .orElseThrow(() ->
-        new IllegalArgumentException(
+        new recursoNoEncontradoException(
             "Boleta no encontrada: " + id
         )
         );

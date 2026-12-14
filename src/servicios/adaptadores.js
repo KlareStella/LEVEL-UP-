@@ -23,20 +23,25 @@ export function aProducto(p, etiquetas = {}) {
     descuento: Number(p.descuento ?? 0),
     stockCritico: Number(p.stockCritico ?? STOCK_CRITICO_POR_DEFECTO),
     descripcion: p.descripcion ?? '',
-    imagen: p.imagen ?? IMAGEN_POR_DEFECTO,
+    imagen: p.imagen || IMAGEN_POR_DEFECTO,
   }
 }
 
-// Hoy el backend solo guarda estos campos (si A agrega descuento, stockCritico, descripcion o
-// imagen a la entidad Producto, súmalos aquí para que también se envíen).
+// Cuerpo de POST/PUT /productos (productoSolicitudDTO): el backend guarda todos estos campos.
+// El código solo se usa al crear; en la edición el backend lo conserva.
 export const aCuerpoProducto = (p) => ({
+  codigo: p.codigo,
   nombre: p.nombre,
+  descripcion: p.descripcion ?? '',
+  imagen: p.imagen ?? '',
   precio: p.precio,
+  descuento: Number(p.descuento ?? 0),
   stock: p.stock,
-  categoria: { id: Number(p.categoria) },
+  stockCritico: Number(p.stockCritico ?? STOCK_CRITICO_POR_DEFECTO),
+  categoriaId: Number(p.categoria),
 })
 
-// ---------- Usuarios: el backend solo guarda `nombre` (completo) y `correo` ----------
+// ---------- Usuarios: el backend guarda `nombre` (completo), `correo`, `run`, región, comuna y dirección ----------
 export const nombreCompleto = (u) => [u.nombre, u.apellidos].filter(Boolean).join(' ').trim()
 
 // Separa «Ana María Soto» en nombre «Ana» y apellidos «María Soto» (el total mostrado no cambia).
@@ -51,15 +56,18 @@ const DIRECCION_VACIA = { calle: '', departamento: '', region: '', comuna: '', i
 const redondear = (n) => Math.round(n * 100) / 100
 
 // `contexto`: { productos: Map(id → producto), usuarios: Map(id → usuario), entrega }.
-// El backend no guarda cliente ni dirección: se toman del usuario (si el rol puede verlo) o de
-// `entrega`, los datos que el checkout acaba de enviar en esta sesión.
+// El backend guarda el despacho en la boleta (`despacho`). El cliente se toma del usuario (si el rol
+// puede verlo) o de `entrega`, los datos que el checkout acaba de enviar en esta sesión.
+const aDireccion = (d) => ({
+  calle: d.calle ?? '', departamento: d.departamento ?? '', region: d.region ?? '', comuna: d.comuna ?? '', indicaciones: d.indicaciones ?? '',
+})
 export function aOrden(b, { productos = new Map(), usuarios = new Map(), entrega } = {}) {
   if (!Array.isArray(b?.detalles)) return b // no es una boleta del backend: ya tiene la forma del frontend
 
   const lineas = b.detalles.map((d) => {
     const p = productos.get(String(d.productoId))
     return {
-      codigo: String(d.productoId),
+      codigo: String(p?.codigo ?? d.productoId),
       nombre: d.nombreProducto,
       imagen: p?.imagen ?? IMAGEN_POR_DEFECTO,
       precio: Number(d.precioUnitario),
@@ -75,7 +83,7 @@ export function aOrden(b, { productos = new Map(), usuarios = new Map(), entrega
   return {
     id: String(b.id),
     fecha: b.fecha,
-    run: String(b.usuarioId),
+    run: String(b.usuarioRun ?? usuario?.run ?? b.usuarioId),
     estado,
     subtotal,
     // El backend guarda solo el total final: el descuento es la diferencia con el subtotal.
@@ -84,7 +92,7 @@ export function aOrden(b, { productos = new Map(), usuarios = new Map(), entrega
     cliente: entrega?.cliente ?? (usuario
       ? { nombre: usuario.nombre, apellidos: usuario.apellidos ?? '', correo: usuario.correo ?? '' }
       : { nombre: `Cliente #${b.usuarioId}`, apellidos: '', correo: '' }),
-    direccion: entrega?.direccion ?? DIRECCION_VACIA,
+    direccion: b.despacho ? aDireccion(b.despacho) : (entrega?.direccion ?? DIRECCION_VACIA),
     motivo: entrega?.motivo ?? null,
     lineas,
   }

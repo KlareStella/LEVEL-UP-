@@ -11,4 +11,8 @@ public interface usuarioRepository
     Optional<usuario> findByCorreo(String correo);
 
     boolean existsByCorreo(String correo);
+
+    Optional<usuario> findByRun(String run);
+
+    boolean existsByRun(String run);
 }

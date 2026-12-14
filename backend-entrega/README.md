@@ -81,7 +81,7 @@ spring.datasource.url=jdbc:mysql://localhost:3306/tienda_db
 spring.datasource.username=${DB_USER:root}
 spring.datasource.password=${DB_PASSWORD}
 spring.jpa.hibernate.ddl-auto=update
-server.port=8080
+server.port=8081
 ```
 
 El proyecto requiere configurar `DB_PASSWORD` como variable de entorno. No se deben guardar contraseñas directamente en el repositorio.
@@ -103,7 +103,7 @@ Desde la carpeta que contiene `pom.xml`:
 
 El servidor se ejecuta en:
 
-`http://localhost:8080`
+`http://localhost:8081`
 
 Se requiere MySQL en funcionamiento antes de iniciar Spring Boot.
 
@@ -111,8 +111,8 @@ Se requiere MySQL en funcionamiento antes de iniciar Spring Boot.
 
 Con la aplicación iniciada:
 
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- Swagger UI: `http://localhost:8081/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 
 ## Endpoints principales
 
@@ -206,7 +206,7 @@ Las pruebas unitarias de productos y boletas también pueden ejecutarse por sepa
 
 URL base local:
 
-`http://localhost:8080/api/v1`
+`http://localhost:8081/api/v1`
 
 CORS está configurado para los orígenes locales:
 
@@ -215,3 +215,19 @@ CORS está configurado para los orígenes locales:
 - `http://localhost:4200`
 
 Los endpoints protegidos requieren autenticación.
+
+
+## Cambios de la EP3
+Ver `CAMBIOS_EP3.md` en la raíz del proyecto (modelos completos, CORS en Spring Security, refresh token rotativo, `/auth/me` y Swagger documentado).
+
+## Variables de entorno para ejecutar en local
+
+| Variable | Para qué sirve |
+|---|---|
+| `JWT_SECRET` | Clave de firma de los tokens (mínimo 32 caracteres). **Obligatoria.** |
+| `DB_PASSWORD` | Contraseña de MySQL/MariaDB (vacía por defecto en XAMPP). |
+| `SPRING_PROFILES_ACTIVE=dev` | Activa el perfil `dev`, que crea usuarios y datos de demostración. |
+| `SEED_ADMIN_PASSWORD`, `SEED_VENDEDOR_PASSWORD` | Contraseñas de `admin@duoc.cl` y `vendedor@duoc.cl` (solo con el perfil `dev`). |
+| `CORS_ORIGINS` | Orígenes permitidos por CORS en producción (por defecto, `localhost`). |
+
+La base `tienda_db` debe existir antes de arrancar: `CREATE DATABASE tienda_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`

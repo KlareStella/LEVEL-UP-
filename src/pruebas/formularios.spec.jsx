@@ -143,7 +143,7 @@ describe('ProductoForm (admin)', () => {
     escribir('Precio (CLP)', '15990'); escribir('Stock', '8'); escribir('Descuento de oferta % (opcional)', '10')
     fireEvent.click(screen.getByText('Guardar producto'))
     expect(await screen.findByText('LISTADO')).toBeTruthy()
-    expect(api.post).toHaveBeenCalledWith('/productos', { nombre: 'Mouse X', precio: 15990, stock: 8, categoria: { id: 1 } })
+    expect(api.post).toHaveBeenCalledWith('/productos', jasmine.objectContaining({ codigo: 'ZZ001', nombre: 'Mouse X', precio: 15990, stock: 8, descuento: 10, categoriaId: 1 }))
     expect(onCambio).toHaveBeenCalledTimes(1)
   })
 
@@ -153,7 +153,7 @@ describe('ProductoForm (admin)', () => {
     escribir('Nombre del producto', 'Nuevo nombre')
     fireEvent.click(screen.getByText('Guardar producto'))
     expect(await screen.findByText('LISTADO')).toBeTruthy()
-    expect(api.put).toHaveBeenCalledWith('/productos/T001', jasmine.objectContaining({ nombre: 'Nuevo nombre', categoria: { id: 1 } }))
+    expect(api.put).toHaveBeenCalledWith('/productos/T001', jasmine.objectContaining({ nombre: 'Nuevo nombre', categoriaId: 1 }))
   })
 
   it('si la API falla al guardar muestra el error y no navega', async () => {
@@ -191,8 +191,8 @@ describe('Perfil, historial y dashboard', () => {
     renderizarEnRuta(<Perfil sesion={admin} onActualizar={onActualizar} />)
     escribir('Nombre', 'Administradora'); fireEvent.click(screen.getByText('Guardar perfil'))
     expect(await screen.findByText('Perfil actualizado.')).toBeTruthy()
-    // La API guarda un solo campo `nombre` (nombre + apellidos) y exige el correo.
-    expect(api.put).toHaveBeenCalledWith('/usuarios/123456785', { nombre: 'Administradora Level-Up', correo: 'admin@duoc.cl' })
+    // La API guarda un solo campo `nombre` (nombre + apellidos), exige el correo y también recibe la dirección.
+    expect(api.put).toHaveBeenCalledWith('/usuarios/123456785', jasmine.objectContaining({ nombre: 'Administradora Level-Up', correo: 'admin@duoc.cl' }))
     expect(onActualizar).toHaveBeenCalledWith(jasmine.objectContaining({ nombre: 'Administradora', run: '123456785' }))
   })
 

@@ -3,8 +3,11 @@ import { aOrden, aProducto } from './adaptadores.js'
 import { normalizarUsuario } from './auth.js'
 
 // En el backend una orden es una «boleta» (/boletas) con estados PENDIENTE → PAGADA / RECHAZADA.
-// No guarda cliente, dirección ni motivo: se recuerdan aquí solo para mostrar la compra recién hecha.
+// La boleta guarda el despacho; el cliente y el motivo del rechazo se recuerdan aquí solo para mostrar la compra recién hecha.
 const entregas = new Map()
+
+// Vacía lo recordado (se usa al cerrar sesión y en las pruebas, para que no se mezcle entre sesiones).
+export const olvidarEntregas = () => entregas.clear()
 
 const porId = (lista, hacer = (x) => x) => new Map(lista.map((x) => [String(x.id), hacer(x)]))
 
@@ -47,9 +50,12 @@ export async function crearOrden(orden) {
   const usuarioId = Number(orden.usuarioId ?? orden.run)
   if (!Number.isFinite(usuarioId)) throw new Error('Debes iniciar sesión para registrar la compra.')
 
+  const d = orden.direccion
   const { data: creada } = await api.post('/boletas', {
     usuarioId,
     items: orden.lineas.map((l) => ({ productoId: Number(l.productoId ?? l.codigo), cantidad: l.cantidad })),
+    // El despacho se guarda en la boleta (antes solo se recordaba en el navegador).
+    ...(d?.calle ? { despacho: { calle: d.calle, departamento: d.departamento ?? '', region: d.region, comuna: d.comuna, indicaciones: d.indicaciones ?? '' } } : {}),
   })
   const base = `/boletas/${creada.id}`
 

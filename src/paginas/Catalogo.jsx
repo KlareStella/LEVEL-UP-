@@ -39,7 +39,7 @@ export default function Catalogo({ productos, listaCategorias = [], onAgregar })
           placeholder="Buscar producto…"
           value={buscar}
           onChange={(e) => actualizar('buscar', e.target.value)}
-          style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)', padding: '10px 14px', minWidth: 220 }}
+          style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)', padding: '10px 14px', flex: '1 1 220px', minWidth: 0, maxWidth: '100%' }}
         />
       </div>
 

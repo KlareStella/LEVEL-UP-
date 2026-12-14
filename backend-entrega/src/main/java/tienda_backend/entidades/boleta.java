@@ -1,6 +1,7 @@
 
 package tienda_backend.entidades;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -34,6 +35,23 @@ public class boleta {
     @Column(precision = 5, scale = 2)
     private BigDecimal descuentoPorcentaje = BigDecimal.ZERO;
 
+    // Datos de despacho (se registran al crear la boleta)
+    @Column(length = 200)
+    private String despachoCalle;
+
+    @Column(length = 50)
+    private String despachoDepartamento;
+
+    @Column(length = 100)
+    private String despachoRegion;
+
+    @Column(length = 100)
+    private String despachoComuna;
+
+    @Column(length = 300)
+    private String despachoIndicaciones;
+
+    @JsonIgnore
     @OneToMany(
         mappedBy = "boleta",
         cascade = CascadeType.ALL,
@@ -102,6 +120,21 @@ public class boleta {
     public BigDecimal getDescuentoPorcentaje() {
     return descuentoPorcentaje;
     }
+
+    public String getDespachoCalle() { return despachoCalle; }
+    public void setDespachoCalle(String v) { this.despachoCalle = v; }
+
+    public String getDespachoDepartamento() { return despachoDepartamento; }
+    public void setDespachoDepartamento(String v) { this.despachoDepartamento = v; }
+
+    public String getDespachoRegion() { return despachoRegion; }
+    public void setDespachoRegion(String v) { this.despachoRegion = v; }
+
+    public String getDespachoComuna() { return despachoComuna; }
+    public void setDespachoComuna(String v) { this.despachoComuna = v; }
+
+    public String getDespachoIndicaciones() { return despachoIndicaciones; }
+    public void setDespachoIndicaciones(String v) { this.despachoIndicaciones = v; }
 
     public void setDescuentoPorcentaje(BigDecimal descuentoPorcentaje) {
     this.descuentoPorcentaje = descuentoPorcentaje;
